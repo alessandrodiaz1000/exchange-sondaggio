@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="it">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Exchange · risultati live</title>
+<title>Exchange · live results</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📊</text></svg>">
 <style>
   :root { --bg: #07090d; --card: #11141c; --line: #232838; --fg: #f5f7fb; --fg2: #9aa3b8;
@@ -60,44 +60,44 @@
 <body>
 <section id="login">
   <form id="login-form">
-    <h1>📊 Risultati exchange</h1>
+    <h1>📊 Exchange results</h1>
     <input id="pw" type="password" placeholder="Password" autocomplete="current-password" required>
-    <button class="btn" type="submit">Entra</button>
+    <button class="btn" type="submit">Enter</button>
     <p class="err" id="login-err" role="alert"></p>
   </form>
 </section>
 
 <section id="dash">
   <div class="top">
-    <h1>Exchange? I risultati live ✈️</h1>
+    <h1>Exchange? Live results ✈️</h1>
     <div class="meta">
-      <span class="live" id="live"><i></i><span id="updated">collegamento…</span></span>
-      <button class="btn ghost" id="csv" type="button">Esporta CSV</button>
+      <span class="live" id="live"><i></i><span id="updated">connecting…</span></span>
+      <button class="btn ghost" id="csv" type="button">Export CSV</button>
     </div>
   </div>
   <div class="grid">
     <div class="card total">
-      <h2>Risposte</h2>
+      <h2>Responses</h2>
       <div class="n" id="total">0</div>
-      <div class="sub" id="total-sub">in attesa della prima…</div>
+      <div class="sub" id="total-sub">waiting for the first one…</div>
       <div class="seats" id="seats"></div>
     </div>
     <div class="card">
-      <h2>Vuoi fare l'exchange?</h2>
+      <h2>Want to do the exchange?</h2>
       <div id="exchange"></div>
     </div>
     <div class="card">
-      <h2>Per anno</h2>
+      <h2>By year</h2>
       <div id="anni"></div>
-      <div class="legend"><span style="--c: var(--si)">Sì</span><span style="--c: var(--forse)">Forse</span><span style="--c: var(--no)">No</span></div>
+      <div class="legend"><span style="--c: var(--si)">Yes</span><span style="--c: var(--forse)">Maybe</span><span style="--c: var(--no)">No</span></div>
     </div>
     <div class="card">
-      <h2>Media delle medie</h2>
+      <h2>Average grade</h2>
       <div class="avg"><span class="n" id="avg">–</span><span class="sub" id="avg-sub"></span></div>
       <div class="hist" id="hist"></div>
     </div>
     <div class="card span2">
-      <h2>Mete più richieste</h2>
+      <h2>Top destinations</h2>
       <div id="mete"></div>
     </div>
   </div>
@@ -107,10 +107,10 @@
 const API = location.hostname === "127.0.0.1" ? "http://127.0.0.1:8793" : "https://mac-mini-ludo.tailb4365c.ts.net:10000";
 const PW_KEY = "exchange-dashboard-pw";
 
-const ANNI = [["1", "1°"], ["2", "2°"], ["3", "3°"], ["magistrale", "Magistrale"], ["altro", "Altro"]];
-const EX = [["si", "Sì", "var(--si)"], ["forse", "Forse", "var(--forse)"], ["no", "No", "var(--no)"]];
-const METE = [["europa", "🇪🇺 Europa"], ["usa_canada", "🇺🇸 USA-Canada"], ["asia", "🌏 Asia"],
-  ["australia", "🇦🇺 Australia"], ["sud_america", "🌎 Sud America"], ["altro", "✨ Altro"]];
+const ANNI = [["1", "1st"], ["2", "2nd"], ["3", "3rd"], ["magistrale", "Master's"], ["altro", "Other"]];
+const EX = [["si", "Yes", "var(--si)"], ["forse", "Maybe", "var(--forse)"], ["no", "No", "var(--no)"]];
+const METE = [["europa", "🇪🇺 Europe"], ["usa_canada", "🇺🇸 USA & Canada"], ["asia", "🌏 Asia"],
+  ["australia", "🇦🇺 Australia"], ["sud_america", "🌎 South America"], ["altro", "✨ Other"]];
 const BUCKETS = [[18, 20, "18–19"], [20, 22, "20–21"], [22, 24, "22–23"], [24, 26, "24–25"], [26, 28, "26–27"], [28, 30.01, "28–30"]];
 
 let rows = [];
@@ -120,7 +120,7 @@ let timer = null;
 const $ = (id) => document.getElementById(id);
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 const pct = (n, d) => d ? Math.round(n / d * 100) : 0;
-const fmt = (x) => x.toFixed(2).replace(".", ",");
+const fmt = (x) => x.toFixed(2);
 
 async function fetchRows(password) {
   const res = await fetch(API + "/api/risultati", {
@@ -149,13 +149,13 @@ function hbar(label, n, total, color, max) {
 function render() {
   const total = rows.length;
   $("total").textContent = total;
-  $("total-sub").textContent = total ? (total === 1 ? "persona ha risposto" : "persone hanno risposto") : "in attesa della prima…";
+  $("total-sub").textContent = total ? (total === 1 ? "person answered" : "people answered") : "waiting for the first one…";
   const count = (k) => rows.filter((r) => r.exchange === k).length;
   const si = count("si"), forse = count("forse");
   $("seats").replaceChildren();
   if (total) {
     const s = $("seats");
-    s.append("Posti: da ", el("b", "", String(si)), " (solo Sì) a ", el("b", "", String(si + forse)), " (Sì + Forse)");
+    s.append("Seats: ", el("b", "", String(si)), " (Yes only) to ", el("b", "", String(si + forse)), " (Yes + Maybe)");
   }
 
   const exBox = $("exchange");
@@ -178,14 +178,14 @@ function render() {
     }
     const wrap = el("div"); wrap.append(track);
     const num = el("div", "num", String(rs.length));
-    num.append(el("small", "", rs.filter((r) => r.exchange === "si").length + " sì"));
+    num.append(el("small", "", rs.filter((r) => r.exchange === "si").length + " yes"));
     row.append(el("div", "", l), wrap, num);
     return row;
   }));
 
   const medie = rows.map((r) => r.media).filter((m) => m != null).map(Number);
   $("avg").textContent = medie.length ? fmt(medie.reduce((a, b) => a + b, 0) / medie.length) : "–";
-  $("avg-sub").textContent = medie.length ? `da ${medie.length} ${medie.length === 1 ? "persona" : "persone"} su ${total}` : "nessuno l'ha ancora messa";
+  $("avg-sub").textContent = medie.length ? `from ${medie.length} of ${total}` : "no grades yet";
   const counts = BUCKETS.map(([a, b]) => medie.filter((m) => m >= a && m < b).length);
   const hMax = Math.max(1, ...counts);
   $("hist").replaceChildren(...BUCKETS.map(([, , l], i) => {
@@ -207,11 +207,11 @@ async function tick() {
     rows = await fetchRows(pw);
     render();
     $("live").classList.remove("off");
-    $("updated").textContent = "live · " + new Date().toLocaleTimeString("it-IT");
+    $("updated").textContent = "live · " + new Date().toLocaleTimeString("en-GB");
   } catch (e) {
-    if (e.auth) { logout("Password cambiata o sbagliata"); return; }
+    if (e.auth) { logout("Wrong password"); return; }
     $("live").classList.add("off");
-    $("updated").textContent = "connessione persa, riprovo…";
+    $("updated").textContent = "connection lost, retrying…";
   }
 }
 
@@ -242,7 +242,7 @@ $("login-form").onsubmit = async (ev) => {
     try { localStorage.setItem(PW_KEY, pw); } catch (e) {}
     showDash();
   } catch (e) {
-    $("login-err").textContent = e.auth ? "Password sbagliata" : "Non riesco a collegarmi, riprova";
+    $("login-err").textContent = e.auth ? "Wrong password" : "Can't connect, try again";
   }
 };
 
@@ -251,13 +251,13 @@ function csvCell(v) {
   return /[",;\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
 }
 $("csv").onclick = () => {
-  const head = ["id", "data", "anno", "exchange", "media", "mete"];
+  const head = ["id", "time", "year", "exchange", "grade", "destinations"];
   const lines = [head.join(",")].concat(rows.map((r) => [r.id, r.creato, r.anno, r.exchange, r.media,
     (r.mete || []).join(" | ")].map(csvCell).join(",")));
   const blob = new Blob(["﻿" + lines.join("\n")], { type: "text/csv;charset=utf-8" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = "exchange-risposte-" + new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-") + ".csv";
+  a.download = "exchange-responses-" + new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-") + ".csv";
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 };
