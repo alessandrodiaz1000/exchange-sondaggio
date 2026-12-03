@@ -52,9 +52,9 @@
   .hist .b { width: 100%; background: var(--accent); border-radius: 10px 10px 4px 4px; transition: height .6s cubic-bezier(.2,.8,.2,1); min-height: 3px; }
   .hist .c { font-weight: 800; font-size: clamp(16px, 1.3vw, 26px); }
   .hist .l { color: var(--fg2); font-size: clamp(13px, .95vw, 19px); white-space: nowrap; }
-  .span2 { grid-column: span 2; }
+  .span3 { grid-column: 1 / -1; }
   .empty { color: var(--fg2); font-size: clamp(16px, 1.2vw, 24px); }
-  @media (max-width: 1000px) { .grid { grid-template-columns: 1fr; } .span2 { grid-column: auto; } .top { flex-wrap: wrap; } }
+  @media (max-width: 1000px) { .grid { grid-template-columns: 1fr; } .span3 { grid-column: auto; } .top { flex-wrap: wrap; } }
 </style>
 </head>
 <body>
@@ -87,17 +87,12 @@
       <div id="exchange"></div>
     </div>
     <div class="card">
-      <h2>By year</h2>
-      <div id="anni"></div>
-      <div class="legend"><span style="--c: var(--si)">Yes</span><span style="--c: var(--forse)">Maybe</span><span style="--c: var(--no)">No</span></div>
-    </div>
-    <div class="card">
       <h2>Average grade</h2>
       <div class="avg"><span class="n" id="avg">–</span><span class="sub" id="avg-sub"></span></div>
       <div class="hist" id="hist"></div>
     </div>
-    <div class="card span2">
-      <h2>Top destinations</h2>
+    <div class="card span3">
+      <h2>Where they'd rather not go</h2>
       <div id="mete"></div>
     </div>
   </div>
@@ -107,7 +102,6 @@
 const API = location.hostname === "127.0.0.1" ? "http://127.0.0.1:8793" : "https://mac-mini-ludo.tailb4365c.ts.net:10000";
 const PW_KEY = "exchange-dashboard-pw";
 
-const ANNI = [["1", "1st"], ["2", "2nd"], ["3", "3rd"], ["magistrale", "Master's"], ["altro", "Other"]];
 const EX = [["si", "Yes", "var(--si)"], ["forse", "Maybe", "var(--forse)"], ["no", "No", "var(--no)"]];
 const METE = [["europa", "🇪🇺 Europe"], ["usa_canada", "🇺🇸 USA & Canada"], ["asia", "🌏 Asia"],
   ["australia", "🇦🇺 Australia"], ["sud_america", "🌎 South America"], ["altro", "✨ Other"]];
@@ -162,27 +156,6 @@ function render() {
   const exMax = Math.max(1, ...EX.map(([k]) => count(k)));
   exBox.replaceChildren(...EX.map(([k, l, c]) => hbar(l, count(k), total, c, exMax)));
 
-  const anni = $("anni");
-  const perAnno = ANNI.map(([k, l]) => [l, rows.filter((r) => r.anno === k)]);
-  const annoMax = Math.max(1, ...perAnno.map(([, rs]) => rs.length));
-  anni.replaceChildren(...perAnno.map(([l, rs]) => {
-    const row = el("div", "hbar stack");
-    const track = el("div", "track");
-    track.style.width = (rs.length / annoMax * 100) + "%";
-    for (const [k, , c] of EX) {
-      const n = rs.filter((r) => r.exchange === k).length;
-      if (!n) continue;
-      const f = el("div", "fill"); f.style.width = (n / rs.length * 100) + "%"; f.style.background = c;
-      f.title = n + " " + k;
-      track.append(f);
-    }
-    const wrap = el("div"); wrap.append(track);
-    const num = el("div", "num", String(rs.length));
-    num.append(el("small", "", rs.filter((r) => r.exchange === "si").length + " yes"));
-    row.append(el("div", "", l), wrap, num);
-    return row;
-  }));
-
   const medie = rows.map((r) => r.media).filter((m) => m != null).map(Number);
   $("avg").textContent = medie.length ? fmt(medie.reduce((a, b) => a + b, 0) / medie.length) : "–";
   $("avg-sub").textContent = medie.length ? `from ${medie.length} of ${total}` : "no grades yet";
@@ -196,10 +169,9 @@ function render() {
   }));
 
   const meteBox = $("mete");
-  const meteCounts = METE.map(([k, l]) => [l, rows.filter((r) => (r.mete || []).includes(k)).length]).sort((a, b) => b[1] - a[1]);
-  const conMete = rows.filter((r) => (r.mete || []).length).length;
+  const meteCounts = METE.map(([k, l]) => [l, rows.filter((r) => (r.evita || []).includes(k)).length]).sort((a, b) => b[1] - a[1]);
   const mMax = Math.max(1, ...meteCounts.map(([, n]) => n));
-  meteBox.replaceChildren(...meteCounts.map(([l, n]) => hbar(l, n, conMete, "var(--accent)", mMax)));
+  meteBox.replaceChildren(...meteCounts.map(([l, n]) => hbar(l, n, total, "var(--no)", mMax)));
 }
 
 async function tick() {
@@ -251,9 +223,9 @@ function csvCell(v) {
   return /[",;\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
 }
 $("csv").onclick = () => {
-  const head = ["id", "time", "year", "exchange", "grade", "destinations"];
-  const lines = [head.join(",")].concat(rows.map((r) => [r.id, r.creato, r.anno, r.exchange, r.media,
-    (r.mete || []).join(" | ")].map(csvCell).join(",")));
+  const head = ["id", "time", "exchange", "grade", "would_rather_not_go"];
+  const lines = [head.join(",")].concat(rows.map((r) => [r.id, r.creato, r.exchange, r.media,
+    (r.evita || []).join(" | ")].map(csvCell).join(",")));
   const blob = new Blob(["﻿" + lines.join("\n")], { type: "text/csv;charset=utf-8" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
